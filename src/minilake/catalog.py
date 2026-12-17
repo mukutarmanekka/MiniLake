@@ -87,7 +87,7 @@ class Catalog:
 
     def register_transform(self, result: TransformResult) -> None:
         with self._connect() as connection:
-            cursor = connection.execute(
+            connection.execute(
                 """INSERT INTO transformations
                 (batch_id,dataset,silver_path,quarantine_path,accepted_rows,rejected_rows,gold_path,transformed_at)
                 VALUES (?,?,?,?,?,?,?,?)""",
