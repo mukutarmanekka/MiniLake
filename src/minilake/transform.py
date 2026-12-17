@@ -6,7 +6,7 @@ import json
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import duckdb
 
@@ -21,14 +21,11 @@ def _read_rows(path: Path) -> list[dict[str, Any]]:
     if suffix == ".csv":
         connection = duckdb.connect(":memory:")
         try:
-            records = (
-                connection.execute(
-                    "SELECT * FROM read_csv_auto(?, header=true, all_varchar=true)", [str(path)]
-                )
-                .fetchdf()
-                .to_dict(orient="records")
+            cursor = connection.execute(
+                "SELECT * FROM read_csv_auto(?, header=true, all_varchar=true)", [str(path)]
             )
-            return cast(list[dict[str, Any]], records)
+            column_names = [column[0] for column in cursor.description]
+            return [dict(zip(column_names, values, strict=True)) for values in cursor.fetchall()]
         finally:
             connection.close()
     if suffix == ".json":
