@@ -7,7 +7,8 @@ MiniLake is a local-first, reproducible lakehouse for learning and operating cor
 - Medallion storage: Bronze raw snapshots, Silver validated Parquet, Gold analytical outputs.
 - Idempotent ingestion using SHA-256 source fingerprints.
 - Data quality validation and row-level quarantine.
-- SQLite metadata catalog for batches and transformations.
+- SQLite metadata catalog for batches, transformations and row-level quality findings.
+- Preserves source columns in Silver while applying explicit types to contracted fields.
 - CLI for initialization, ingestion, transformation, reporting and quality inspection.
 - Local-first execution; Docker is optional.
 - Tests use temporary storage and small fixtures.
