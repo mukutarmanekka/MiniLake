@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import date
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, cast
 
@@ -61,11 +62,11 @@ def _validate_order(row: dict[str, Any], row_number: int) -> list[QualityIssue]:
     value = row.get("amount")
     if value is not None and str(value).strip():
         try:
-            amount = float(value)
-            if amount < 0:
+            amount = Decimal(str(value))
+            if not amount.is_finite() or amount < 0:
                 raise ValueError
-            row["amount"] = amount
-        except (TypeError, ValueError):
+            row["amount"] = float(amount)
+        except (InvalidOperation, TypeError, ValueError):
             issues.append(
                 QualityIssue(
                     row_number=row_number,

@@ -97,4 +97,7 @@ def quality(
 ) -> None:
     """Show quality metrics for the latest batch."""
     report = Catalog(_settings(home).catalog).quality_report(dataset)
+    batch_id = report.get("batch_id")
+    if batch_id:
+        report["issues"] = Catalog(settings.catalog).quality_issues(str(batch_id))
     console.print_json(json.dumps(report, default=str))

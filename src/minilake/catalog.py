@@ -38,6 +38,17 @@ class Catalog:
                     accepted_rows INTEGER NOT NULL, rejected_rows INTEGER NOT NULL, gold_path TEXT,
                     transformed_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS quality_issues (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    batch_id TEXT NOT NULL REFERENCES batches(batch_id),
+                    row_number INTEGER NOT NULL,
+                    field TEXT,
+                    code TEXT NOT NULL,
+                    message TEXT NOT NULL,
+                    value_json TEXT
+                );
+                CREATE INDEX IF NOT EXISTS idx_quality_batch
+                    ON quality_issues(batch_id, row_number);
                 CREATE INDEX IF NOT EXISTS idx_batches_dataset ON batches(dataset, ingested_at DESC);
                 CREATE INDEX IF NOT EXISTS idx_transform_batch ON transformations(batch_id, transformed_at DESC);
             """)
@@ -76,7 +87,7 @@ class Catalog:
 
     def register_transform(self, result: TransformResult) -> None:
         with self._connect() as connection:
-            connection.execute(
+            cursor = connection.execute(
                 """INSERT INTO transformations
                 (batch_id,dataset,silver_path,quarantine_path,accepted_rows,rejected_rows,gold_path,transformed_at)
                 VALUES (?,?,?,?,?,?,?,?)""",
@@ -91,6 +102,39 @@ class Catalog:
                     datetime.now(UTC).isoformat(),
                 ),
             )
+            connection.executemany(
+                """INSERT INTO quality_issues
+                (batch_id,row_number,field,code,message,value_json) VALUES (?,?,?,?,?,?)""",
+                [
+                    (
+                        result.batch_id,
+                        issue.row_number,
+                        issue.field,
+                        issue.code,
+                        issue.message,
+                        json.dumps(issue.value, default=str),
+                    )
+                    for issue in result.quality_issues
+                ],
+            )
+
+    def quality_issues(self, batch_id: str) -> list[dict[str, Any]]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                """SELECT row_number,field,code,message,value_json
+                   FROM quality_issues WHERE batch_id=? ORDER BY row_number,id""",
+                (batch_id,),
+            ).fetchall()
+        return [
+            {
+                "row_number": row["row_number"],
+                "field": row["field"],
+                "code": row["code"],
+                "message": row["message"],
+                "value": json.loads(row["value_json"]) if row["value_json"] else None,
+            }
+            for row in rows
+        ]
 
     def summary(self, dataset: str | None = None) -> list[dict[str, Any]]:
         query = """SELECT b.dataset,b.batch_id,b.row_count,b.status,b.ingested_at,
