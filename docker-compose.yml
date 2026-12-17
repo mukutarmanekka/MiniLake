@@ -1,0 +1,12 @@
+services:
+  minilake:
+    build: .
+    environment:
+      MINILAKE_HOME: /workspace/minilake-data
+    volumes:
+      - ./data:/workspace/data:ro
+      - minilake-data:/workspace/minilake-data
+    command: ["--help"]
+
+volumes:
+  minilake-data:
