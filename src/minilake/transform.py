@@ -146,22 +146,25 @@ def transform_latest(dataset: str, settings: Settings) -> TransformResult:
     temporary = silver_dir / ".part-00000.tmp.parquet"
     connection = duckdb.connect(":memory:")
     try:
-        connection.execute(
-            "CREATE TABLE accepted_rows (order_id VARCHAR, customer_id VARCHAR, order_date DATE, amount DOUBLE, region VARCHAR)"
+        columns = (
+            list(rows[0].keys()) if rows else ["order_id", "customer_id", "order_date", "amount"]
         )
+        definitions = {
+            "order_id": "VARCHAR",
+            "customer_id": "VARCHAR",
+            "order_date": "DATE",
+            "amount": "DOUBLE",
+        }
+        column_sql = ", ".join(
+            f'"{column}" {definitions.get(column, "VARCHAR")}' for column in columns
+        )
+        connection.execute(f"CREATE TABLE accepted_rows ({column_sql})")
         if accepted:
+            placeholders = ", ".join("?" for _ in columns)
+            column_names = ", ".join(f'"{column}"' for column in columns)
             connection.executemany(
-                "INSERT INTO accepted_rows VALUES (?, ?, ?, ?, ?)",
-                [
-                    (
-                        row.get("order_id"),
-                        row.get("customer_id"),
-                        row.get("order_date"),
-                        row.get("amount"),
-                        row.get("region"),
-                    )
-                    for row in accepted
-                ],
+                f"INSERT INTO accepted_rows ({column_names}) VALUES ({placeholders})",
+                [tuple(row.get(column) for column in columns) for row in accepted],
             )
         connection.execute(
             "COPY accepted_rows TO ? (FORMAT PARQUET, COMPRESSION ZSTD)", [str(temporary)]
