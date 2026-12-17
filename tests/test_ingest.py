@@ -35,3 +35,14 @@ def test_force_ingest_reuses_content_addressed_batch(settings, tmp_path: Path) -
     second = ingest_file(source, "orders", settings, force=True)
     assert second.already_ingested is False
     assert first.batch_id == second.batch_id
+
+
+def test_ingest_rejects_unsupported_extension(settings, tmp_path: Path) -> None:
+    source = tmp_path / "orders.txt"
+    source.write_text("unsupported", encoding="utf-8")
+    try:
+        ingest_file(source, "orders", settings)
+    except ValueError as exc:
+        assert "Unsupported source extension" in str(exc)
+    else:
+        raise AssertionError("Expected unsupported extension to fail")

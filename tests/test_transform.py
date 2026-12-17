@@ -39,3 +39,11 @@ def test_gold_summary_contains_daily_metrics(settings, tmp_path: Path) -> None:
 def test_transform_requires_a_batch(settings) -> None:
     with pytest.raises(ValueError, match="No Bronze batch"):
         transform_latest("missing", settings)
+
+
+def test_transform_rejects_json_arrays_with_non_object_values(settings, tmp_path: Path) -> None:
+    source = tmp_path / "orders.json"
+    source.write_text('[{"order_id":"1"}, 4]', encoding="utf-8")
+    ingest_file(source, "orders", settings)
+    with pytest.raises(ValueError, match="Every JSON array element must be an object"):
+        transform_latest("orders", settings)

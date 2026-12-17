@@ -35,6 +35,8 @@ def _read_rows(path: Path) -> list[dict[str, Any]]:
         payload = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(payload, list):
             raise ValueError("JSON source must contain a top-level array")
+        if not all(isinstance(row, dict) for row in payload):
+            raise ValueError("Every JSON array element must be an object")
         return [dict(row) for row in payload]
     if suffix in {".jsonl", ".ndjson"}:
         return [
